@@ -7,9 +7,12 @@
 /// Se pueden sobreescribir al compilar:
 ///   flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_KEY=...
 class SupabaseConfig {
+  /// Algunas redes bloquean *.supabase.co, así que la app no se conecta
+  /// directo: pasa por un intermediario en Cloudflare Workers que reenvía a
+  /// https://ahktgvaeaebgciodmdya.supabase.co (código en cloudflare/worker.js).
   static const url = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://ahktgvaeaebgciodmdya.supabase.co',
+    defaultValue: 'https://recuerda-mas.1225100316-pgm.workers.dev',
   );
 
   static const clavePublica = String.fromEnvironment(
