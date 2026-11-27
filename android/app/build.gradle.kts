@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "com.example.rumbo"
-    compileSdk = flutter.compileSdkVersion
+    // 37: lo exigen flutter_local_notifications y androidx.core 1.19.
+    // Solo define con qué APIs se compila; no cambia en qué teléfonos se
+    // instala (eso es minSdk).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
