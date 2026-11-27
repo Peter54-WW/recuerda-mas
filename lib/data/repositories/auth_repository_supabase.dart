@@ -50,6 +50,12 @@ class AuthRepositorySupabase implements AuthRepository {
   }
 
   static String _mensajeAuth(sb.AuthException e) {
+    // Fallo de red (sin internet, conexión cortada o bloqueada): Supabase lo
+    // entrega como AuthRetryableFetchException con el texto técnico.
+    if (e is sb.AuthRetryableFetchException) {
+      return 'No se pudo conectar con el servidor. Revisa tu internet o '
+          'prueba con otra red (por ejemplo, datos móviles).';
+    }
     switch (e.code) {
       case 'invalid_credentials':
         return 'Correo o contraseña incorrectos';
