@@ -57,18 +57,34 @@ void main() {
       tarea('b', hoy),
       tarea('c', hoy, minutos: 10 * 60, hecha: true),
     ]);
+    // Uno anticipado y otro a la hora exacta.
+    expect(avisos, hasLength(2));
+    expect(avisos[0].cuando, DateTime(2026, 11, 25, 8, 45));
+    expect(avisos[0].titulo, 'Tarea a');
+    expect(avisos[0].cuerpo, 'Empieza en 15 min · Trabajo');
+    expect(avisos[1].cuando, DateTime(2026, 11, 25, 9));
+    expect(avisos[1].cuerpo, 'Es hora · Trabajo');
+  });
+
+  test('tarea creada con menos anticipación: igual avisa a su hora', () {
+    // Son las 7:30 y la tarea es a las 7:35: el aviso de 15 min antes
+    // (7:20) ya pasó, pero el de la hora exacta sí se programa.
+    final avisos = planificar(solo(TipoRecordatorio.antesDeTarea, 15), [
+      tarea('ya', hoy, minutos: 7 * 60 + 35),
+    ]);
     expect(avisos, hasLength(1));
-    expect(avisos.single.cuando, DateTime(2026, 11, 25, 8, 45));
-    expect(avisos.single.titulo, 'Tarea a');
-    expect(avisos.single.cuerpo, 'Empieza en 15 min · Trabajo');
+    expect(avisos.single.cuando, DateTime(2026, 11, 25, 7, 35));
+    expect(avisos.single.cuerpo, 'Es hora · Trabajo');
   });
 
   test('respeta el horario sin avisos', () {
     final avisos = planificar(solo(TipoRecordatorio.antesDeTarea, 30), [
-      tarea('noche', hoy, minutos: 22 * 60 + 45), // aviso 22:15: en silencio
-      tarea('tarde', hoy, minutos: 21 * 60), // aviso 20:30: suena
+      // Avisos a las 22:15 y 22:45: los dos en silencio.
+      tarea('noche', hoy, minutos: 22 * 60 + 45),
+      // Avisos a las 20:30 y 21:00: suenan.
+      tarea('tarde', hoy, minutos: 21 * 60),
     ]);
-    expect(avisos.map((a) => a.titulo), ['Tarea tarde']);
+    expect(avisos.map((a) => a.titulo), ['Tarea tarde', 'Tarea tarde']);
   });
 
   test('resumen semanal: solo los lunes', () {
