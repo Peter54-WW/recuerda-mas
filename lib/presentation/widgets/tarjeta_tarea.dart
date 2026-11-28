@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/tarea.dart';
 import '../theme/colores.dart';
+import '../utils/formato.dart';
 
 class TarjetaTarea extends StatelessWidget {
   final Tarea tarea;
@@ -20,6 +21,7 @@ class TarjetaTarea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Color(tarea.area.colorTema);
+    final ahora = DateTime.now();
     return Material(
       color: Colores.superficie,
       borderRadius: BorderRadius.circular(12),
@@ -63,6 +65,20 @@ class TarjetaTarea extends StatelessWidget {
                           fontSize: 12,
                         ),
                       ),
+                      if (tarea.venceEn != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          Formato.vencimiento(tarea.venceEn!, ahora),
+                          key: Key('vence_${tarea.id}'),
+                          style: TextStyle(
+                            color: tarea.vencidaEn(ahora)
+                                ? const Color(0xFFC4442B)
+                                : Colores.textoSuave,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

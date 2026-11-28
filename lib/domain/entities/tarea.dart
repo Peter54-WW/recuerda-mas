@@ -34,6 +34,11 @@ class Tarea {
   /// Sesiones de Modo enfoque dedicadas a esta tarea.
   final List<SesionEnfoque> enfoques;
 
+  /// Fecha y hora límite (opcional). Se avisa 15 minutos antes y cuando se
+  /// vence. Si no hay, la tarea se considera vencida al pasar su hora (o su
+  /// día, si no tiene hora).
+  final DateTime? venceEn;
+
   const Tarea({
     required this.id,
     required this.titulo,
@@ -48,10 +53,12 @@ class Tarea {
     this.creadaEn,
     this.archivada = false,
     this.enfoques = const [],
+    this.venceEn,
   });
 
   /// Copia con los campos indicados. Para quitar la hora usa
   /// `quitarHora: true` (pasar `minutos: null` significa "no cambiar").
+  /// Igual para el vencimiento: `quitarVencimiento: true`.
   /// No toca [completadaEn] ni [enfoques]: para eso están [conHecha] y
   /// [conEnfoque].
   Tarea copyWith({
@@ -65,6 +72,8 @@ class Tarea {
     String? nota,
     List<Paso>? pasos,
     bool? archivada,
+    DateTime? venceEn,
+    bool quitarVencimiento = false,
   }) => Tarea(
     id: id,
     titulo: titulo ?? this.titulo,
@@ -79,6 +88,7 @@ class Tarea {
     creadaEn: creadaEn,
     archivada: archivada ?? this.archivada,
     enfoques: enfoques,
+    venceEn: quitarVencimiento ? null : (venceEn ?? this.venceEn),
   );
 
   /// Marca o desmarca la tarea y registra el momento en que se completó.
@@ -96,6 +106,7 @@ class Tarea {
     creadaEn: creadaEn,
     archivada: archivada,
     enfoques: enfoques,
+    venceEn: venceEn,
   );
 
   Tarea conEnfoque(SesionEnfoque sesion) => Tarea(
@@ -112,6 +123,7 @@ class Tarea {
     creadaEn: creadaEn,
     archivada: archivada,
     enfoques: [...enfoques, sesion],
+    venceEn: venceEn,
   );
 
   bool esDelDia(DateTime dia) =>
@@ -132,6 +144,18 @@ class Tarea {
   /// Una tarea hecha o con sesiones de enfoque no se elimina del todo: se
   /// archiva, para no perder el historial que alimenta el progreso.
   bool get sePuedeEliminar => !hecha && enfoques.isEmpty;
+
+  /// Momento a partir del cual la tarea cuenta como vencida: su fecha
+  /// límite si tiene; si no, su hora; si tampoco, el final de su día.
+  DateTime get limite =>
+      venceEn ??
+      (minutos != null
+          ? DateTime(fecha.year, fecha.month, fecha.day, 0, minutos!)
+          : DateTime(fecha.year, fecha.month, fecha.day + 1));
+
+  /// Pendiente (ni hecha ni archivada) y con su [limite] ya pasado.
+  bool vencidaEn(DateTime ahora) =>
+      !hecha && !archivada && !limite.isAfter(ahora);
 
   /// Instante usado para ordenar. Las tareas sin hora van al final del día.
   DateTime get momento => DateTime(

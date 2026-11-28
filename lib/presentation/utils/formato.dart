@@ -70,6 +70,13 @@ class Formato {
     }
   }
 
+  /// "Vence hoy 18:00" / "Venció ayer 18:00" para la fecha límite.
+  static String vencimiento(DateTime vence, DateTime ahora) {
+    final verbo = vence.isAfter(ahora) ? 'Vence' : 'Venció';
+    final dia = fechaCorta(vence, ahora).toLowerCase();
+    return '$verbo $dia ${hora(vence.hour * 60 + vence.minute)}';
+  }
+
   static String _prioridad(Prioridad p) =>
       p == Prioridad.alta ? 'Alta prioridad' : p.nombre;
 

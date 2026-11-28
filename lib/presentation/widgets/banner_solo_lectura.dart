@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 /// Aviso fijo para el rol Operador/Invitado.
 class BannerSoloLectura extends StatelessWidget {
   const BannerSoloLectura({super.key});

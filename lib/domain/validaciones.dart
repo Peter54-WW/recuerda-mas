@@ -62,6 +62,33 @@ class Validaciones {
   }
 
   /// Hora de una tarea en minutos desde medianoche. Null = sin hora (válido).
+  /// Fecha límite de una tarea (opcional). Debe ser posterior al inicio de
+  /// la tarea y no puede estar en el pasado, salvo que no se haya cambiado
+  /// ([original]): una tarea ya vencida puede conservarla al editarse.
+  static String? vencimientoTarea(
+    DateTime? vence, {
+    required DateTime fecha,
+    required int? minutos,
+    required DateTime ahora,
+    DateTime? original,
+  }) {
+    if (vence == null) return null;
+    final inicio = DateTime(
+      fecha.year,
+      fecha.month,
+      fecha.day,
+      0,
+      minutos ?? 0,
+    );
+    if (!vence.isAfter(inicio)) {
+      return 'La fecha límite debe ser después del inicio de la tarea';
+    }
+    if (vence != original && !vence.isAfter(ahora)) {
+      return 'La fecha límite ya pasó';
+    }
+    return null;
+  }
+
   static String? horaTarea(int? minutos) {
     if (minutos == null) return null;
     if (minutos < 0 || minutos >= 24 * 60) return 'Hora no válida';

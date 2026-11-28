@@ -51,6 +51,7 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
           : AreaVida.trabajo);
   late DateTime _fecha = widget.tarea?.fecha ?? _soloFecha(widget.tareas.ahora);
   late int? _minutos = widget.tarea == null ? 9 * 60 : widget.tarea!.minutos;
+  late DateTime? _vence = widget.tarea?.venceEn;
   late Prioridad _prioridad = widget.tarea?.prioridad ?? Prioridad.media;
   late List<Paso> _pasos = [...?widget.tarea?.pasos];
   bool _guardando = false;
@@ -103,6 +104,62 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
     );
     if (elegida != null) {
       setState(() => _minutos = elegida.hour * 60 + elegida.minute);
+    }
+  }
+
+  /// Propone como fecha límite una hora después del inicio de la tarea.
+  void _agregarVencimiento() {
+    final inicio = (_minutos ?? 9 * 60) + 60;
+    setState(() {
+      _vence = DateTime(
+        _fecha.year,
+        _fecha.month,
+        _fecha.day,
+        0,
+        inicio.clamp(0, 24 * 60 - 1),
+      );
+    });
+  }
+
+  Future<void> _elegirFechaVencimiento() async {
+    final actual = _vence!;
+    final hoy = _soloFecha(widget.tareas.ahora);
+    final primera = _soloFecha(actual).isBefore(hoy) ? _soloFecha(actual) : hoy;
+    final elegida = await showDatePicker(
+      context: context,
+      initialDate: _soloFecha(actual),
+      firstDate: primera,
+      lastDate: DateTime(hoy.year + 2, hoy.month, hoy.day),
+    );
+    if (elegida != null) {
+      setState(() {
+        _vence = DateTime(
+          elegida.year,
+          elegida.month,
+          elegida.day,
+          actual.hour,
+          actual.minute,
+        );
+      });
+    }
+  }
+
+  Future<void> _elegirHoraVencimiento() async {
+    final actual = _vence!;
+    final elegida = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: actual.hour, minute: actual.minute),
+    );
+    if (elegida != null) {
+      setState(() {
+        _vence = DateTime(
+          actual.year,
+          actual.month,
+          actual.day,
+          elegida.hour,
+          elegida.minute,
+        );
+      });
     }
   }
 
@@ -173,6 +230,7 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
         area: _area,
         fecha: _fecha,
         minutos: _minutos,
+        venceEn: _vence,
         prioridad: _prioridad,
         nota: _nota.text,
         pasos: _pasos,
@@ -183,6 +241,7 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
         area: _area,
         fecha: _fecha,
         minutos: _minutos,
+        venceEn: _vence,
         prioridad: _prioridad,
         nota: _nota.text,
         pasos: _pasos,
@@ -391,6 +450,65 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
                       child: const Text('Quitar la hora'),
                     ),
                   ),
+                const SizedBox(height: 14),
+                const _Etiqueta('FECHA LÍMITE (OPCIONAL)'),
+                if (_vence == null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      key: const Key('boton_agregar_vencimiento'),
+                      onPressed: _agregarVencimiento,
+                      icon: const Icon(Icons.event_busy_outlined, size: 18),
+                      label: const Text('Agregar fecha límite'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colores.marino,
+                      ),
+                    ),
+                  )
+                else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _CajaValor(
+                          key: const Key('caja_vence_fecha'),
+                          etiqueta: 'VENCE EL',
+                          valor: Formato.fechaCorta(_vence!, ahora),
+                          onTap: _elegirFechaVencimiento,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _CajaValor(
+                          key: const Key('caja_vence_hora'),
+                          etiqueta: 'A LAS',
+                          valor: Formato.hora(
+                            _vence!.hour * 60 + _vence!.minute,
+                          ),
+                          onTap: _elegirHoraVencimiento,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Te avisamos 15 minutos antes y cuando se venza.',
+                      style: TextStyle(color: Colores.textoSuave, fontSize: 12),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const Key('boton_quitar_vencimiento'),
+                      onPressed: () => setState(() => _vence = null),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colores.textoSuave,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text('Quitar fecha límite'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 const _Etiqueta('PRIORIDAD'),
                 Wrap(
