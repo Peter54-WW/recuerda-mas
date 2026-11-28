@@ -45,7 +45,8 @@ class ProgramadorAvisosNulo implements ProgramadorAvisos {
 ///
 ///  - Resumen de la mañana y Cierre del día: cada día a su hora.
 ///  - Resumen semanal: los lunes a su hora.
-///  - Antes de cada tarea: N minutos antes de cada tarea pendiente con hora.
+///  - Antes de cada tarea: N minutos antes de cada tarea pendiente con hora,
+///    y otro a la hora exacta de la tarea.
 ///
 /// Respeta el horario sin avisos y se queda con los [maximo] más próximos
 /// (Android limita cuántas alarmas puede tener una app).
@@ -127,6 +128,24 @@ class PlanificadorAvisos {
                 'Empieza en ${r.minutos} min · ${t.area.nombre}',
               );
             }
+        }
+      }
+    }
+
+    // Además del aviso anticipado, uno a la hora exacta de cada tarea (una
+    // sola vez por tarea). Así también avisa cuando la tarea se crea con
+    // menos anticipación que la configurada.
+    if (preferencias.estaActivo(TipoRecordatorio.antesDeTarea)) {
+      for (var i = 0; i < dias; i++) {
+        final dia = Fechas.sumarDias(hoy, i);
+        for (final t in delDia(dia)) {
+          final m = t.minutos;
+          if (m == null) continue;
+          agregar(
+            DateTime(dia.year, dia.month, dia.day, 0, m),
+            t.titulo,
+            'Es hora · ${t.area.nombre}',
+          );
         }
       }
     }
