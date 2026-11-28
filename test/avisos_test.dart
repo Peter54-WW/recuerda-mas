@@ -9,15 +9,21 @@ void main() {
   final ahora = DateTime(2026, 11, 25, 7, 30);
   final hoy = DateTime(2026, 11, 25);
 
-  Tarea tarea(String id, DateTime fecha, {int? minutos, bool hecha = false}) =>
-      Tarea(
-        id: id,
-        titulo: 'Tarea $id',
-        area: AreaVida.trabajo,
-        fecha: fecha,
-        minutos: minutos,
-        hecha: hecha,
-      );
+  Tarea tarea(
+    String id,
+    DateTime fecha, {
+    int? minutos,
+    bool hecha = false,
+    DateTime? vence,
+  }) => Tarea(
+    id: id,
+    titulo: 'Tarea $id',
+    area: AreaVida.trabajo,
+    fecha: fecha,
+    minutos: minutos,
+    hecha: hecha,
+    venceEn: vence,
+  );
 
   PreferenciasRecordatorios solo(
     TipoRecordatorio tipo,
@@ -42,7 +48,8 @@ void main() {
     expect(avisos, hasLength(7));
     expect(avisos.first.cuando, DateTime(2026, 11, 25, 8));
     expect(avisos.first.cuerpo, 'Hoy tienes 2 tareas: Tarea a, Tarea b');
-    expect(avisos[1].cuerpo, 'Hoy no tienes tareas pendientes.');
+    // Al día siguiente, las de hoy que sigan pendientes salen como vencidas.
+    expect(avisos[1].cuerpo, 'Tienes 2 tareas vencidas: Tarea a, Tarea b');
   });
 
   test('no programa avisos que ya pasaron', () {
@@ -57,13 +64,16 @@ void main() {
       tarea('b', hoy),
       tarea('c', hoy, minutos: 10 * 60, hecha: true),
     ]);
-    // Uno anticipado y otro a la hora exacta.
-    expect(avisos, hasLength(2));
+    // Uno anticipado, otro a la hora exacta y otro 30 min después.
+    expect(avisos, hasLength(3));
     expect(avisos[0].cuando, DateTime(2026, 11, 25, 8, 45));
     expect(avisos[0].titulo, 'Tarea a');
     expect(avisos[0].cuerpo, 'Empieza en 15 min · Trabajo');
     expect(avisos[1].cuando, DateTime(2026, 11, 25, 9));
     expect(avisos[1].cuerpo, 'Es hora · Trabajo');
+    expect(avisos[2].cuando, DateTime(2026, 11, 25, 9, 30));
+    expect(avisos[2].titulo, '⚠️ Tarea a');
+    expect(avisos[2].cuerpo, 'Vencida hace 30 min · Trabajo');
   });
 
   test('tarea creada con menos anticipación: igual avisa a su hora', () {
@@ -72,19 +82,76 @@ void main() {
     final avisos = planificar(solo(TipoRecordatorio.antesDeTarea, 15), [
       tarea('ya', hoy, minutos: 7 * 60 + 35),
     ]);
-    expect(avisos, hasLength(1));
-    expect(avisos.single.cuando, DateTime(2026, 11, 25, 7, 35));
-    expect(avisos.single.cuerpo, 'Es hora · Trabajo');
+    expect(avisos.first.cuando, DateTime(2026, 11, 25, 7, 35));
+    expect(avisos.first.cuerpo, 'Es hora · Trabajo');
   });
 
   test('respeta el horario sin avisos', () {
     final avisos = planificar(solo(TipoRecordatorio.antesDeTarea, 30), [
-      // Avisos a las 22:15 y 22:45: los dos en silencio.
+      // Avisos a las 22:15, 22:45 y 23:15: todos en silencio.
       tarea('noche', hoy, minutos: 22 * 60 + 45),
-      // Avisos a las 20:30 y 21:00: suenan.
+      // Avisos a las 20:30, 21:00 y 21:30: suenan.
       tarea('tarde', hoy, minutos: 21 * 60),
     ]);
-    expect(avisos.map((a) => a.titulo), ['Tarea tarde', 'Tarea tarde']);
+    expect(avisos.map((a) => a.titulo), [
+      'Tarea tarde',
+      'Tarea tarde',
+      '⚠️ Tarea tarde',
+    ]);
+  });
+
+  test('fecha límite: avisa 15 min antes y al vencer', () {
+    final avisos = planificar(
+      // Sin recordatorios activos: la fecha límite avisa igual.
+      const PreferenciasRecordatorios(recordatorios: []),
+      [tarea('informe', hoy, vence: DateTime(2026, 11, 26, 18))],
+    );
+    expect(avisos, hasLength(2));
+    expect(avisos[0].cuando, DateTime(2026, 11, 26, 17, 45));
+    expect(avisos[0].titulo, 'Tarea informe');
+    expect(avisos[0].cuerpo, 'Vence en 15 min · Trabajo');
+    expect(avisos[1].cuando, DateTime(2026, 11, 26, 18));
+    expect(avisos[1].titulo, '⚠️ Tarea informe');
+    expect(avisos[1].cuerpo, 'Se venció · Trabajo');
+  });
+
+  test('con fecha límite no se repite el aviso de 30 min después', () {
+    final avisos = planificar(solo(TipoRecordatorio.antesDeTarea, 15), [
+      tarea('a', hoy, minutos: 9 * 60, vence: DateTime(2026, 11, 25, 12)),
+    ]);
+    expect(avisos.map((a) => a.cuerpo), [
+      'Empieza en 15 min · Trabajo', // 8:45
+      'Es hora · Trabajo', // 9:00
+      'Vence en 15 min · Trabajo', // 11:45
+      'Se venció · Trabajo', // 12:00
+    ]);
+  });
+
+  test('una tarea hecha no avisa de su vencimiento', () {
+    final avisos = planificar(const PreferenciasRecordatorios(), [
+      tarea('lista', hoy, hecha: true, vence: DateTime(2026, 11, 25, 12)),
+    ]);
+    expect(avisos.where((a) => a.titulo.contains('lista')), isEmpty);
+  });
+
+  test('el resumen de la mañana incluye las tareas vencidas', () {
+    final avisos = planificar(solo(TipoRecordatorio.resumenManana, 8 * 60), [
+      tarea('hoy', hoy, minutos: 10 * 60),
+      tarea('ayer', DateTime(2026, 11, 24)), // de ayer, sin hacer
+      tarea('vieja', DateTime(2026, 11, 20), minutos: 9 * 60),
+      tarea('hecha', DateTime(2026, 11, 23), hecha: true),
+    ]);
+    expect(
+      avisos.first.cuerpo,
+      'Hoy tienes 1 tarea y 2 vencidas: Tarea hoy, Tarea vieja, Tarea ayer',
+    );
+  });
+
+  test('resumen de la mañana solo con vencidas', () {
+    final avisos = planificar(solo(TipoRecordatorio.resumenManana, 8 * 60), [
+      tarea('ayer', DateTime(2026, 11, 24)),
+    ]);
+    expect(avisos.first.cuerpo, 'Tienes 1 tarea vencida: Tarea ayer');
   });
 
   test('resumen semanal: solo los lunes', () {

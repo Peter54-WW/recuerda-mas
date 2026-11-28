@@ -21,6 +21,7 @@ class TareaModel {
     'completadaEn': t.completadaEn?.toIso8601String(),
     'creadaEn': t.creadaEn?.toIso8601String(),
     'archivada': t.archivada,
+    'venceEn': t.venceEn?.toIso8601String(),
     'enfoques': [
       for (final e in t.enfoques)
         {
@@ -57,6 +58,9 @@ class TareaModel {
         ? null
         : DateTime.parse(json['creadaEn'] as String),
     archivada: json['archivada'] as bool? ?? false,
+    venceEn: json['venceEn'] == null
+        ? null
+        : DateTime.parse(json['venceEn'] as String),
     enfoques: [
       for (final e in (json['enfoques'] as List<dynamic>? ?? const []))
         SesionEnfoque(

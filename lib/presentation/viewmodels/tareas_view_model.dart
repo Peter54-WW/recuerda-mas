@@ -246,6 +246,8 @@ class TareasViewModel extends ChangeNotifier {
     required String titulo,
     required DateTime fecha,
     required int? minutos,
+    DateTime? venceEn,
+    DateTime? venceOriginal,
     required String nota,
     required List<Paso> pasos,
     DateTime? original,
@@ -254,7 +256,14 @@ class TareasViewModel extends ChangeNotifier {
         Validaciones.tituloTarea(titulo) ??
         Validaciones.notaTarea(nota) ??
         Validaciones.fechaTarea(fecha, hoy: ahora, original: original) ??
-        Validaciones.horaTarea(minutos);
+        Validaciones.horaTarea(minutos) ??
+        Validaciones.vencimientoTarea(
+          venceEn,
+          fecha: fecha,
+          minutos: minutos,
+          ahora: ahora,
+          original: venceOriginal,
+        );
     if (error != null) return error;
     for (final p in pasos) {
       final e = Validaciones.paso(p.titulo);
@@ -269,6 +278,7 @@ class TareasViewModel extends ChangeNotifier {
     required AreaVida area,
     required DateTime fecha,
     int? minutos,
+    DateTime? venceEn,
     required Prioridad prioridad,
     String nota = '',
     List<Paso> pasos = const [],
@@ -279,6 +289,7 @@ class TareasViewModel extends ChangeNotifier {
       titulo: titulo,
       fecha: fecha,
       minutos: minutos,
+      venceEn: venceEn,
       nota: nota,
       pasos: pasos,
     );
@@ -295,6 +306,7 @@ class TareasViewModel extends ChangeNotifier {
         for (final p in pasos) Paso(titulo: p.titulo.trim(), hecho: p.hecho),
       ],
       creadaEn: ahora,
+      venceEn: venceEn,
     );
     _tareas = [..._tareas, tarea];
     notifyListeners();
@@ -310,6 +322,7 @@ class TareasViewModel extends ChangeNotifier {
     required AreaVida area,
     required DateTime fecha,
     int? minutos,
+    DateTime? venceEn,
     required Prioridad prioridad,
     String nota = '',
     required List<Paso> pasos,
@@ -322,6 +335,8 @@ class TareasViewModel extends ChangeNotifier {
       titulo: titulo,
       fecha: fecha,
       minutos: minutos,
+      venceEn: venceEn,
+      venceOriginal: actual.venceEn,
       nota: nota,
       pasos: pasos,
       original: actual.fecha,
@@ -335,6 +350,8 @@ class TareasViewModel extends ChangeNotifier {
         fecha: Fechas.dia(fecha),
         minutos: minutos,
         quitarHora: minutos == null,
+        venceEn: venceEn,
+        quitarVencimiento: venceEn == null,
         prioridad: prioridad,
         nota: nota.trim(),
         pasos: [

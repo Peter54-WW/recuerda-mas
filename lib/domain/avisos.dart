@@ -46,13 +46,23 @@ class ProgramadorAvisosNulo implements ProgramadorAvisos {
 ///  - Resumen de la mañana y Cierre del día: cada día a su hora.
 ///  - Resumen semanal: los lunes a su hora.
 ///  - Antes de cada tarea: N minutos antes de cada tarea pendiente con hora,
-///    y otro a la hora exacta de la tarea.
+///    otro a la hora exacta y, si no tiene fecha límite, otro 30 minutos
+///    después por si sigue pendiente.
+///  - Fecha límite: 15 minutos antes y al vencer.
+///  - El resumen de la mañana también cuenta las tareas vencidas.
 ///
 /// Respeta el horario sin avisos y se queda con los [maximo] más próximos
 /// (Android limita cuántas alarmas puede tener una app).
 class PlanificadorAvisos {
   static const dias = 7;
   static const maximo = 60;
+
+  /// Minutos antes de la fecha límite en que se avisa.
+  static const antesDeVencer = 15;
+
+  /// Minutos después de su hora en que se avisa que una tarea sin fecha
+  /// límite sigue pendiente.
+  static const despuesDeVencer = 30;
 
   static List<Aviso> planificar({
     required PreferenciasRecordatorios preferencias,
@@ -88,13 +98,13 @@ class PlanificadorAvisos {
         switch (r.tipo) {
           case TipoRecordatorio.resumenManana:
             final lista = delDia(dia);
-            agregar(
-              aLaHora,
-              'Buenos días',
-              lista.isEmpty
-                  ? 'Hoy no tienes tareas pendientes.'
-                  : 'Hoy tienes ${_tareas(lista.length)}: ${_titulos(lista)}',
-            );
+            // Vencidas de días anteriores (o cuya fecha límite ya pasó a la
+            // hora del resumen), para que no se olviden.
+            final vencidas = [
+              for (final t in pendientes)
+                if (!lista.contains(t) && t.vencidaEn(aLaHora)) t,
+            ]..sort((a, b) => a.limite.compareTo(b.limite));
+            agregar(aLaHora, 'Buenos días', _resumenManana(lista, vencidas));
           case TipoRecordatorio.cierreDelDia:
             final lista = delDia(dia);
             agregar(
@@ -134,7 +144,9 @@ class PlanificadorAvisos {
 
     // Además del aviso anticipado, uno a la hora exacta de cada tarea (una
     // sola vez por tarea). Así también avisa cuando la tarea se crea con
-    // menos anticipación que la configurada.
+    // menos anticipación que la configurada. Y si la tarea no tiene fecha
+    // límite, otro [despuesDeVencer] minutos después de su hora por si sigue
+    // pendiente (al completarla se reprograma y desaparece).
     if (preferencias.estaActivo(TipoRecordatorio.antesDeTarea)) {
       for (var i = 0; i < dias; i++) {
         final dia = Fechas.sumarDias(hoy, i);
@@ -146,8 +158,29 @@ class PlanificadorAvisos {
             t.titulo,
             'Es hora · ${t.area.nombre}',
           );
+          if (t.venceEn == null) {
+            agregar(
+              DateTime(dia.year, dia.month, dia.day, 0, m + despuesDeVencer),
+              '⚠️ ${t.titulo}',
+              'Vencida hace $despuesDeVencer min · ${t.area.nombre}',
+            );
+          }
         }
       }
+    }
+
+    // Fecha límite: aviso [antesDeVencer] minutos antes y otro al vencer.
+    // No depende de los recordatorios: la persona la puso a propósito.
+    final finVentana = Fechas.sumarDias(hoy, dias);
+    for (final t in pendientes) {
+      final vence = t.venceEn;
+      if (vence == null || !vence.isBefore(finVentana)) continue;
+      agregar(
+        vence.subtract(const Duration(minutes: antesDeVencer)),
+        t.titulo,
+        'Vence en $antesDeVencer min · ${t.area.nombre}',
+      );
+      agregar(vence, '⚠️ ${t.titulo}', 'Se venció · ${t.area.nombre}');
     }
 
     avisos.sort((a, b) => a.cuando.compareTo(b.cuando));
@@ -163,6 +196,24 @@ class PlanificadorAvisos {
   }
 
   static String _tareas(int n) => n == 1 ? '1 tarea' : '$n tareas';
+
+  static String _vencidas(int n) => n == 1 ? '1 vencida' : '$n vencidas';
+
+  static String _resumenManana(List<Tarea> hoy, List<Tarea> vencidas) {
+    if (hoy.isEmpty && vencidas.isEmpty) {
+      return 'Hoy no tienes tareas pendientes.';
+    }
+    if (vencidas.isEmpty) {
+      return 'Hoy tienes ${_tareas(hoy.length)}: ${_titulos(hoy)}';
+    }
+    if (hoy.isEmpty) {
+      return 'Tienes ${_tareas(vencidas.length)} '
+          '${vencidas.length == 1 ? 'vencida' : 'vencidas'}: '
+          '${_titulos(vencidas)}';
+    }
+    return 'Hoy tienes ${_tareas(hoy.length)} y ${_vencidas(vencidas.length)}: '
+        '${_titulos([...hoy, ...vencidas])}';
+  }
 
   /// Hasta 3 títulos y "y N más".
   static String _titulos(List<Tarea> lista) {

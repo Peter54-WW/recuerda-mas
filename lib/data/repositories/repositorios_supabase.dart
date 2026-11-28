@@ -57,6 +57,7 @@ class TareasRepositorySupabase implements TareasRepository {
     'completada_en': _instante(t.completadaEn),
     if (t.creadaEn != null) 'creada_en': _instante(t.creadaEn),
     'archivada': t.archivada,
+    'vence_en': _instante(t.venceEn),
     'enfoques': [
       for (final e in t.enfoques)
         {
@@ -89,6 +90,7 @@ class TareasRepositorySupabase implements TareasRepository {
     completadaEn: _leerInstante(f['completada_en']),
     creadaEn: _leerInstante(f['creada_en']),
     archivada: f['archivada'] as bool? ?? false,
+    venceEn: _leerInstante(f['vence_en']),
     enfoques: [
       for (final e in (f['enfoques'] as List<dynamic>? ?? const []))
         SesionEnfoque(

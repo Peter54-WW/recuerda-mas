@@ -168,6 +168,36 @@ class DetalleTareaScreen extends StatelessWidget {
         Formato.cabeceraDetalle(tarea, tareas.ahora),
         style: const TextStyle(color: Colores.textoSuave, fontSize: 13),
       ),
+      if (tarea.venceEn != null || tarea.vencidaEn(tareas.ahora)) ...[
+        const SizedBox(height: 6),
+        Row(
+          key: const Key('detalle_vencimiento'),
+          children: [
+            Icon(
+              Icons.event_busy_outlined,
+              size: 16,
+              color: tarea.vencidaEn(tareas.ahora)
+                  ? const Color(0xFFC4442B)
+                  : Colores.textoSuave,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                tarea.venceEn != null
+                    ? Formato.vencimiento(tarea.venceEn!, tareas.ahora)
+                    : 'Vencida',
+                style: TextStyle(
+                  color: tarea.vencidaEn(tareas.ahora)
+                      ? const Color(0xFFC4442B)
+                      : Colores.textoSuave,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
       if (tarea.minutosEnfocados > 0) ...[
         const SizedBox(height: 4),
         Text(
