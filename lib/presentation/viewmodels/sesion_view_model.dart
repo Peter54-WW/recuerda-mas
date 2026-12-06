@@ -6,6 +6,7 @@ import '../../domain/errors/auth_exception.dart';
 import '../../domain/usecases/actualizar_datos_usuario.dart';
 import '../../domain/usecases/actualizar_perfil_uso.dart';
 import '../../domain/usecases/cerrar_sesion.dart';
+import '../../domain/usecases/confirmar_correo.dart';
 import '../../domain/usecases/eliminar_mi_cuenta.dart';
 import '../../domain/usecases/iniciar_sesion.dart';
 import '../../domain/usecases/recuperar_acceso.dart';
@@ -31,6 +32,9 @@ class SesionViewModel extends ChangeNotifier {
   final EliminarMiCuenta eliminarMiCuentaUseCase;
   final RecuperacionAcceso recuperarAcceso;
 
+  /// Confirmar la cuenta con el código del correo (solo con servidor).
+  final ConfirmarCorreo? confirmarCorreoUseCase;
+
   /// Siembra las tareas de ejemplo al primer ingreso (solo con servidor).
   final SembrarTareasPendientes? sembrarTareasPendientes;
   final DateTime Function() _ahora;
@@ -48,6 +52,7 @@ class SesionViewModel extends ChangeNotifier {
     this.sembrarCuentasBase,
     required this.eliminarMiCuentaUseCase,
     required this.recuperarAcceso,
+    this.confirmarCorreoUseCase,
     this.sembrarTareasPendientes,
     this.duracionSplash = const Duration(milliseconds: 1800),
     DateTime Function()? ahora,
@@ -114,6 +119,38 @@ class SesionViewModel extends ChangeNotifier {
     return usuario;
   }
 
+  /// Correo de la cuenta recién creada (o sin confirmar) que espera el
+  /// código. Null si no hay ninguna pendiente.
+  String? get correoPorConfirmar => _correoPorConfirmar;
+  String? _correoPorConfirmar;
+
+  /// Confirma la cuenta con el código del correo y entra a la app.
+  Future<bool> confirmarCorreo(String codigo) async {
+    final correo = _correoPorConfirmar;
+    final confirmar = confirmarCorreoUseCase;
+    if (correo == null || confirmar == null) return false;
+    final ok = await _ejecutar(
+      () async => _preparar(await confirmar(correo: correo, codigo: codigo)),
+    );
+    if (ok) _correoPorConfirmar = null;
+    return ok;
+  }
+
+  /// Vuelve a mandar el código. Devuelve el error, o null si se envió.
+  Future<String?> reenviarCodigoConfirmacion() async {
+    final correo = _correoPorConfirmar;
+    final confirmar = confirmarCorreoUseCase;
+    if (correo == null || confirmar == null) return 'No hay cuenta pendiente';
+    try {
+      await confirmar.reenviar(correo);
+      return null;
+    } on AuthException catch (e) {
+      return e.mensaje;
+    } catch (_) {
+      return 'No se pudo reenviar el código';
+    }
+  }
+
   Future<bool> iniciarSesion({
     required String correo,
     required String contrasena,
@@ -152,6 +189,9 @@ class SesionViewModel extends ChangeNotifier {
       _ocupado = false;
       notifyListeners();
       return true;
+    } on CorreoSinConfirmarException catch (e) {
+      // No es un error para mostrar: la pantalla abre Confirmar correo.
+      _correoPorConfirmar = e.correo;
     } on AuthException catch (e) {
       _error = e.mensaje;
     } catch (_) {

@@ -22,7 +22,18 @@ abstract class AuthRepository {
     required RolUsuario rol,
   });
 
-  /// Lanza [AuthException] si las credenciales no coinciden.
+  /// Confirma el correo de una cuenta recién creada con el código que llegó
+  /// por correo y deja la sesión iniciada.
+  Future<Usuario> confirmarCorreo({
+    required String correo,
+    required String codigo,
+  });
+
+  /// Vuelve a enviar el código de confirmación de la cuenta.
+  Future<void> reenviarCodigoConfirmacion(String correo);
+
+  /// Lanza [AuthException] si las credenciales no coinciden, o
+  /// [CorreoSinConfirmarException] si falta confirmar el correo.
   Future<Usuario> iniciarSesion({
     required String correo,
     required String contrasena,

@@ -25,6 +25,7 @@ import 'domain/usecases/actualizar_datos_usuario.dart';
 import 'domain/usecases/actualizar_perfil_uso.dart';
 import 'domain/usecases/actualizar_rol.dart';
 import 'domain/usecases/cerrar_sesion.dart';
+import 'domain/usecases/confirmar_correo.dart';
 import 'domain/entities/tema_app.dart';
 import 'domain/usecases/eliminar_area.dart';
 import 'domain/usecases/eliminar_mi_cuenta.dart';
@@ -134,6 +135,7 @@ RecuerdaMasApp crearRecuerdaMasApp(
       areasRepo,
     ),
     recuperarAcceso: servicio.recuperacion,
+    confirmarCorreoUseCase: ConfirmarCorreo(auth),
     sembrarTareasPendientes: SembrarTareasPendientes(auth, tareasRepo),
     duracionSplash: duracionSplash,
   );

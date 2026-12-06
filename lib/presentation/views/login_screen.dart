@@ -5,6 +5,7 @@ import '../theme/colores.dart';
 import '../viewmodels/sesion_view_model.dart';
 import '../widgets/boton_coral.dart';
 import '../widgets/campo_texto.dart';
+import 'confirmar_correo_screen.dart';
 import 'recuperar_acceso_screen.dart';
 import 'registro_screen.dart';
 
@@ -43,7 +44,17 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     // Al iniciar sesión la raíz cambia a la app; solo hay que cerrar
     // las pantallas de autenticación apiladas encima.
-    if (ok && mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    } else if (widget.sesion.correoPorConfirmar != null) {
+      // La cuenta existe pero falta confirmarla: se pide el código.
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ConfirmarCorreoScreen(sesion: widget.sesion),
+        ),
+      );
+    }
   }
 
   @override

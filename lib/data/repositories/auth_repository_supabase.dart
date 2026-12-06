@@ -113,15 +113,37 @@ class AuthRepositorySupabase implements AuthRepository {
       throw const AuthException('No se pudo crear la cuenta');
     }
     // Con "Confirmar correo" activado en Supabase no hay sesión hasta que la
-    // persona abre el enlace del correo.
+    // persona escribe en la app el código que le llegó por correo.
     if (r.session == null) {
-      throw const AuthException(
-        'Te enviamos un correo para confirmar tu cuenta. '
-        'Ábrelo y después inicia sesión.',
-      );
+      throw CorreoSinConfirmarException(correo.trim().toLowerCase());
     }
     return _perfil(usuario.id);
   });
+
+  @override
+  Future<Usuario> confirmarCorreo({
+    required String correo,
+    required String codigo,
+  }) => _ejecutar(() async {
+    final r = await _auth.verifyOTP(
+      email: correo.trim().toLowerCase(),
+      token: codigo.trim(),
+      type: sb.OtpType.signup,
+    );
+    final usuario = r.user;
+    if (usuario == null) {
+      throw const AuthException('El código no es correcto. Pide uno nuevo');
+    }
+    return _perfil(usuario.id);
+  });
+
+  @override
+  Future<void> reenviarCodigoConfirmacion(String correo) => _ejecutar(
+    () => _auth.resend(
+      type: sb.OtpType.signup,
+      email: correo.trim().toLowerCase(),
+    ),
+  );
 
   @override
   Future<Usuario> crearUsuario({
@@ -143,11 +165,26 @@ class AuthRepositorySupabase implements AuthRepository {
     required String correo,
     required String contrasena,
   }) => _ejecutar(() async {
-    final r = await _auth.signInWithPassword(
-      email: correo.trim().toLowerCase(),
-      password: contrasena,
-    );
-    return _perfil(r.user!.id);
+    final email = correo.trim().toLowerCase();
+    try {
+      final r = await _auth.signInWithPassword(
+        email: email,
+        password: contrasena,
+      );
+      return await _perfil(r.user!.id);
+    } on sb.AuthException catch (e) {
+      // Cuenta creada pero sin confirmar: se manda un código nuevo y la app
+      // abre la pantalla para escribirlo.
+      if (e.code == 'email_not_confirmed') {
+        try {
+          await _auth.resend(type: sb.OtpType.signup, email: email);
+        } catch (_) {
+          // Si se pidió hace poco, el código anterior sigue sirviendo.
+        }
+        throw CorreoSinConfirmarException(email);
+      }
+      rethrow;
+    }
   });
 
   @override

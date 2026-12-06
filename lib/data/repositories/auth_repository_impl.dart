@@ -151,6 +151,16 @@ class AuthRepositoryImpl implements AuthRepository {
     return modelo != null && modelo.hash == _hash(modelo.id, contrasena);
   }
 
+  /// Sin servidor no hay correos: las cuentas nacen confirmadas.
+  @override
+  Future<Usuario> confirmarCorreo({
+    required String correo,
+    required String codigo,
+  }) async => throw const AuthException('Esta versión no confirma correos');
+
+  @override
+  Future<void> reenviarCodigoConfirmacion(String correo) async {}
+
   /// Sin servidor las tareas de ejemplo se siembran al registrarse.
   @override
   Future<bool> reclamarTareasEjemplo() async => false;

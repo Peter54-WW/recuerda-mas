@@ -7,6 +7,7 @@ import '../viewmodels/sesion_view_model.dart';
 import '../widgets/boton_coral.dart';
 import '../widgets/campo_texto.dart';
 import '../widgets/opcion_seleccion.dart';
+import 'confirmar_correo_screen.dart';
 import 'login_screen.dart';
 
 class RegistroScreen extends StatefulWidget {
@@ -49,7 +50,17 @@ class _RegistroScreenState extends State<RegistroScreen> {
       contrasena: _contrasena.text,
       perfil: _perfil,
     );
-    if (ok && mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    } else if (widget.sesion.correoPorConfirmar != null) {
+      // Cuenta creada: falta el código del correo para entrar.
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ConfirmarCorreoScreen(sesion: widget.sesion),
+        ),
+      );
+    }
   }
 
   @override
