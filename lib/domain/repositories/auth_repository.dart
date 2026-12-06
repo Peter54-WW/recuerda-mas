@@ -32,13 +32,6 @@ abstract class AuthRepository {
   /// Vuelve a enviar el código de confirmación de la cuenta.
   Future<void> reenviarCodigoConfirmacion(String correo);
 
-  /// ¿Se ofrece "Continuar con Google"?
-  bool get admiteGoogle;
-
-  /// Entra (o crea la cuenta) con la cuenta de Google del dispositivo.
-  /// Lanza [InicioCanceladoException] si la persona cierra la ventana.
-  Future<Usuario> iniciarSesionConGoogle();
-
   /// Lanza [AuthException] si las credenciales no coinciden, o
   /// [CorreoSinConfirmarException] si falta confirmar el correo.
   Future<Usuario> iniciarSesion({

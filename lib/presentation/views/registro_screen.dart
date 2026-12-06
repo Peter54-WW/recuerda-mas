@@ -4,7 +4,6 @@ import '../../domain/entities/perfil_uso.dart';
 import '../../domain/validaciones.dart';
 import '../theme/colores.dart';
 import '../viewmodels/sesion_view_model.dart';
-import '../widgets/boton_google.dart';
 import '../widgets/boton_coral.dart';
 import '../widgets/campo_texto.dart';
 import '../widgets/opcion_seleccion.dart';
@@ -189,10 +188,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
                     ],
                   ),
                 ),
-                if (widget.sesion.permiteGoogle) ...[
-                  const SizedBox(height: 12),
-                  BotonGoogle(sesion: widget.sesion),
-                ],
                 const SizedBox(height: 8),
                 Center(
                   child: TextButton(

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../domain/validaciones.dart';
 import '../theme/colores.dart';
 import '../viewmodels/sesion_view_model.dart';
-import '../widgets/boton_google.dart';
 import '../widgets/boton_coral.dart';
 import '../widgets/campo_texto.dart';
 import 'confirmar_correo_screen.dart';
@@ -126,10 +125,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                 ),
-                if (widget.sesion.permiteGoogle) ...[
-                  const SizedBox(height: 12),
-                  BotonGoogle(sesion: widget.sesion),
-                ],
                 const SizedBox(height: 4),
                 Center(
                   child: TextButton(

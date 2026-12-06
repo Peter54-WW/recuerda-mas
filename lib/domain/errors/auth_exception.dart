@@ -8,12 +8,6 @@ class AuthException implements Exception {
   String toString() => mensaje;
 }
 
-/// La persona cerró la ventana (p. ej. la de elegir cuenta de Google): no
-/// es un error que haya que mostrar.
-class InicioCanceladoException extends AuthException {
-  const InicioCanceladoException() : super('');
-}
-
 /// La cuenta existe pero falta confirmar el correo: hay que pedir el código
 /// que llegó a [correo] (pantalla Confirmar correo).
 class CorreoSinConfirmarException extends AuthException {

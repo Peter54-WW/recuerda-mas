@@ -40,7 +40,6 @@ import 'domain/usecases/guardar_configuracion.dart';
 import 'domain/usecases/guardar_recordatorios.dart';
 import 'domain/usecases/guardar_tarea.dart';
 import 'domain/usecases/iniciar_sesion.dart';
-import 'domain/usecases/iniciar_sesion_google.dart';
 import 'domain/usecases/obtener_configuracion.dart';
 import 'domain/usecases/obtener_panorama_global.dart';
 import 'domain/usecases/obtener_recordatorios.dart';
@@ -137,7 +136,6 @@ RecuerdaMasApp crearRecuerdaMasApp(
     ),
     recuperarAcceso: servicio.recuperacion,
     confirmarCorreoUseCase: ConfirmarCorreo(auth),
-    iniciarSesionGoogleUseCase: IniciarSesionGoogle(auth),
     sembrarTareasPendientes: SembrarTareasPendientes(auth, tareasRepo),
     duracionSplash: duracionSplash,
   );

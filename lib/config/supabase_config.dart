@@ -15,14 +15,6 @@ class SupabaseConfig {
     defaultValue: 'https://recuerda-mas.1225100316-pgm.workers.dev',
   );
 
-  /// ID de cliente OAuth de tipo "Aplicación web" de Google Cloud (el mismo
-  /// que se pega en Supabase > Authentication > Providers > Google). Es
-  /// público. Vacío = no se muestra "Continuar con Google".
-  static const googleWebClientId = String.fromEnvironment(
-    'GOOGLE_WEB_CLIENT_ID',
-    defaultValue: '',
-  );
-
   static const clavePublica = String.fromEnvironment(
     'SUPABASE_KEY',
     defaultValue: 'sb_publishable_xgNYYB5O_q0oPuiNy-IOwQ_VSqJsBUI',
