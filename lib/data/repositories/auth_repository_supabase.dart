@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../domain/entities/perfil_uso.dart';
@@ -12,7 +14,13 @@ import '../../domain/repositories/auth_repository.dart';
 class AuthRepositorySupabase implements AuthRepository {
   final sb.SupabaseClient cliente;
 
-  AuthRepositorySupabase(this.cliente);
+  /// ID de cliente web de Google (ver SupabaseConfig.googleWebClientId).
+  /// Vacío = sin inicio con Google.
+  final String googleWebClientId;
+
+  AuthRepositorySupabase(this.cliente, {this.googleWebClientId = ''});
+
+  bool _googleListo = false;
 
   sb.GoTrueClient get _auth => cliente.auth;
 
@@ -137,6 +145,46 @@ class AuthRepositorySupabase implements AuthRepository {
     return _perfil(usuario.id);
   });
 
+  /// Solo en Android: allí la cuenta se elige en la ventana del sistema, sin
+  /// abrir páginas de supabase.co (que algunas redes bloquean).
+  @override
+  bool get admiteGoogle =>
+      googleWebClientId.isNotEmpty &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  Future<Usuario> iniciarSesionConGoogle() => _ejecutar(() async {
+    final google = GoogleSignIn.instance;
+    if (!_googleListo) {
+      await google.initialize(serverClientId: googleWebClientId);
+      _googleListo = true;
+    }
+    final String? idToken;
+    try {
+      final cuenta = await google.authenticate();
+      idToken = cuenta.authentication.idToken;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled ||
+          e.code == GoogleSignInExceptionCode.interrupted) {
+        throw const InicioCanceladoException();
+      }
+      throw AuthException(
+        'No se pudo iniciar sesión con Google (${e.code.name})',
+      );
+    }
+    if (idToken == null) {
+      throw const AuthException('Google no devolvió los datos de la cuenta');
+    }
+    // Supabase valida el comprobante con Google y crea la cuenta si es
+    // nueva (el trigger de alta toma el nombre de la cuenta de Google).
+    final r = await _auth.signInWithIdToken(
+      provider: sb.OAuthProvider.google,
+      idToken: idToken,
+    );
+    return _perfil(r.user!.id);
+  });
+
   @override
   Future<void> reenviarCodigoConfirmacion(String correo) => _ejecutar(
     () => _auth.resend(
@@ -206,6 +254,12 @@ class AuthRepositorySupabase implements AuthRepository {
       await _auth.signOut();
     } catch (_) {
       // Sin conexión igual se borra la sesión local.
+    }
+    // Para que la próxima vez se pueda elegir otra cuenta de Google.
+    if (_googleListo) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
     }
   }
 

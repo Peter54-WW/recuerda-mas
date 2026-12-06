@@ -20,8 +20,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.rumbo"
+        // Identificador de la app en Android y en Google (inicio de sesión
+        // con Google). Cambiarlo obliga a desinstalar la versión anterior.
+        applicationId = "com.recuerdamas.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -34,11 +35,30 @@ android {
         versionName = flutter.versionName
     }
 
+    // Firma fija de la app. Google identifica la app por esta firma (inicio
+    // de sesión con Google) y Android solo deja instalar una versión nueva
+    // encima de la anterior si la firma es la misma. Los datos vienen de
+    // variables de entorno (secretos de GitHub en la compilación); si no
+    // están, se firma con la clave de depuración para poder probar en local.
+    val claveRuta = System.getenv("RM_KEYSTORE_PATH")
+    signingConfigs {
+        if (claveRuta != null) {
+            create("recuerdamas") {
+                storeFile = file(claveRuta)
+                storePassword = System.getenv("RM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RM_KEY_ALIAS")
+                keyPassword = System.getenv("RM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (claveRuta != null) {
+                signingConfigs.getByName("recuerdamas")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

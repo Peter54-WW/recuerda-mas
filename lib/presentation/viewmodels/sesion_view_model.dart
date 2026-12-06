@@ -9,6 +9,7 @@ import '../../domain/usecases/cerrar_sesion.dart';
 import '../../domain/usecases/confirmar_correo.dart';
 import '../../domain/usecases/eliminar_mi_cuenta.dart';
 import '../../domain/usecases/iniciar_sesion.dart';
+import '../../domain/usecases/iniciar_sesion_google.dart';
 import '../../domain/usecases/recuperar_acceso.dart';
 import '../../domain/usecases/registrar_usuario.dart';
 import '../../domain/usecases/restaurar_sesion.dart';
@@ -35,6 +36,9 @@ class SesionViewModel extends ChangeNotifier {
   /// Confirmar la cuenta con el código del correo (solo con servidor).
   final ConfirmarCorreo? confirmarCorreoUseCase;
 
+  /// "Continuar con Google" (solo con servidor y en Android).
+  final IniciarSesionGoogle? iniciarSesionGoogleUseCase;
+
   /// Siembra las tareas de ejemplo al primer ingreso (solo con servidor).
   final SembrarTareasPendientes? sembrarTareasPendientes;
   final DateTime Function() _ahora;
@@ -53,6 +57,7 @@ class SesionViewModel extends ChangeNotifier {
     required this.eliminarMiCuentaUseCase,
     required this.recuperarAcceso,
     this.confirmarCorreoUseCase,
+    this.iniciarSesionGoogleUseCase,
     this.sembrarTareasPendientes,
     this.duracionSplash = const Duration(milliseconds: 1800),
     DateTime Function()? ahora,
@@ -151,6 +156,17 @@ class SesionViewModel extends ChangeNotifier {
     }
   }
 
+  /// ¿Se muestra el botón "Continuar con Google"?
+  bool get permiteGoogle => iniciarSesionGoogleUseCase?.disponible ?? false;
+
+  /// Entra con Google (crea la cuenta si es la primera vez). Si la persona
+  /// cierra la ventana de Google devuelve false sin mensaje de error.
+  Future<bool> iniciarSesionConGoogle() {
+    final google = iniciarSesionGoogleUseCase;
+    if (google == null) return Future.value(false);
+    return _ejecutar(() async => _preparar(await google()));
+  }
+
   Future<bool> iniciarSesion({
     required String correo,
     required String contrasena,
@@ -189,6 +205,8 @@ class SesionViewModel extends ChangeNotifier {
       _ocupado = false;
       notifyListeners();
       return true;
+    } on InicioCanceladoException {
+      // Cerró la ventana de Google: no hay nada que avisar.
     } on CorreoSinConfirmarException catch (e) {
       // No es un error para mostrar: la pantalla abre Confirmar correo.
       _correoPorConfirmar = e.correo;

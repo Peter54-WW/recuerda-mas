@@ -161,6 +161,14 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> reenviarCodigoConfirmacion(String correo) async {}
 
+  /// Sin servidor no hay inicio con Google.
+  @override
+  bool get admiteGoogle => false;
+
+  @override
+  Future<Usuario> iniciarSesionConGoogle() async =>
+      throw const AuthException('Esta versión no inicia sesión con Google');
+
   /// Sin servidor las tareas de ejemplo se siembran al registrarse.
   @override
   Future<bool> reclamarTareasEjemplo() async => false;

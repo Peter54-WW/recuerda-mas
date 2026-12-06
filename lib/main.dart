@@ -19,7 +19,10 @@ Future<void> main() async {
   );
   final prefs = await SharedPreferences.getInstance();
   final cliente = Supabase.instance.client;
-  final auth = AuthRepositorySupabase(cliente);
+  final auth = AuthRepositorySupabase(
+    cliente,
+    googleWebClientId: SupabaseConfig.googleWebClientId,
+  );
   // Notificaciones programadas solo en Android (en web no pueden sonar con
   // la página cerrada).
   final avisos = !kIsWeb && defaultTargetPlatform == TargetPlatform.android

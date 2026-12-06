@@ -32,7 +32,24 @@ jobs:
       - name: Pruebas
         run: flutter test
 
+      # Firma fija (secretos del repositorio). Sin el secreto, el APK sale
+      # firmado con una clave de depuración distinta en cada compilación.
+      - name: Clave de firma
+        env:
+          RM_KEYSTORE_BASE64: ${{ secrets.RM_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$RM_KEYSTORE_BASE64" ]; then
+            echo "$RM_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/recuerda_mas.jks"
+            echo "RM_KEYSTORE_PATH=$RUNNER_TEMP/recuerda_mas.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Falta el secreto RM_KEYSTORE_BASE64: el APK se firma con clave de depuración y el inicio con Google no funcionará."
+          fi
+
       - name: Compilar APK
+        env:
+          RM_KEYSTORE_PASSWORD: ${{ secrets.RM_KEYSTORE_PASSWORD }}
+          RM_KEY_ALIAS: ${{ secrets.RM_KEY_ALIAS }}
+          RM_KEY_PASSWORD: ${{ secrets.RM_KEY_PASSWORD }}
         run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4

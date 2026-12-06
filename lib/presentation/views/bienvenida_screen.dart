@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/colores.dart';
+import '../widgets/boton_google.dart';
 import '../viewmodels/sesion_view_model.dart';
 import 'login_screen.dart';
 import 'registro_screen.dart';
@@ -98,6 +99,10 @@ class BienvenidaScreen extends StatelessWidget {
                   child: const Text('Ya tengo cuenta'),
                 ),
               ),
+              if (sesion.permiteGoogle) ...[
+                const SizedBox(height: 12),
+                BotonGoogle(sesion: sesion),
+              ],
               const SizedBox(height: 4),
               if (sesion.permiteInvitado)
                 ListenableBuilder(
